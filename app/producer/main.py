@@ -1,4 +1,5 @@
 import json
+import os
 from typing import Dict
 
 from aio_pika import DeliveryMode, Message, connect_robust
@@ -24,7 +25,13 @@ async def startup():
     Executes on application startup.
 
     Connects to RabbitMQ HOST and to the channel QUEUE_NAME.
+    When CONSUMER_GRAFT_HOST is set, AMQP is skipped (Graftcode WS).
     """
+    if os.getenv('CONSUMER_GRAFT_HOST'):
+        logger.info(
+            f"Producer using Graftcode host {os.getenv('CONSUMER_GRAFT_HOST')}"
+        )
+        return
     app.state.connection = await connect_robust(
         host=HOST,
         login=USERNAME,
@@ -45,6 +52,8 @@ async def shutdown():
 
     Disconnects from RabbitMQ HOST.
     """
+    if os.getenv('CONSUMER_GRAFT_HOST'):
+        return
     if not app.state.channel.is_closed:
         await app.state.channel.close()
         logger.debug('channel closed')
@@ -80,8 +89,14 @@ async def process(valid_json: Dict):
     json
         Success result if added to queue successfull
     """
+    body = json.dumps(valid_json, ensure_ascii=False)
+    if os.getenv('CONSUMER_GRAFT_HOST'):
+        from app.producer.graft_broker import GraftBroker
+        GraftBroker().publish(body)
+        logger.info(f'Sent {valid_json} to graft consumer')
+        return {'result': 'Success'}
     message = Message(
-        json.dumps(valid_json, ensure_ascii=False).encode('utf-8'),
+        body.encode('utf-8'),
         delivery_mode=DeliveryMode.PERSISTENT
     )
     await app.state.channel.default_exchange.publish(

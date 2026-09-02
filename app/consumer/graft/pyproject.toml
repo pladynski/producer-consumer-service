@@ -1,0 +1,5 @@
+[project]
+name = "consumer-graft"
+version = "1.0.0"
+requires-python = ">=3.8"
+description = "Graftcode facade for consumer callback"

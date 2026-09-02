@@ -177,3 +177,6 @@ dmypy.json
 
 db/
 output*
+
+.graftcode/
+.cursor/
