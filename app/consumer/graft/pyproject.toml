@@ -1,5 +1,6 @@
 [project]
-name = "consumer-graft"
+name = "consumer-service"
 version = "1.0.0"
+description = "producer-consumer-service consumer exposed with Graftcode (wraps the existing app.consumer.main.callback)"
 requires-python = ">=3.8"
-description = "Graftcode facade for consumer callback"
+dependencies = ["pika", "loguru", "pydantic<2"]
