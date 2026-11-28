@@ -1,9 +1,12 @@
 import json
 from typing import Dict
 
-from aio_pika import DeliveryMode, Message, connect_robust
+from aio_pika import connect_robust
 from fastapi import FastAPI
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
+from graft_pypi_consumer_service import GraftConfig as ConsumerGraftConfig
+from graft_pypi_consumer_service.consumer_graft import ConsumerService
 
 from app.utils.config import SETTINGS
 from app.utils.logger import logger
@@ -14,6 +17,11 @@ HOST = SETTINGS.rabbitmq_host
 RABBITMQ_CONNECTION_ATTEMPTS = SETTINGS.rabbitmq_connection_attempts
 RABBITMQ_RETRY_DELAY = SETTINGS.rabbitmq_retry_delay
 QUEUE_NAME = SETTINGS.rabbitmq_queue_name
+
+# Graftcode: consumer graft calls travel over the same broker and queue (Graftcode RabbitMQ plugin, request/reply)
+ConsumerGraftConfig.set_config(json.dumps({'configurations': {'graft_pypi_consumer_service': {'plugin': {
+    'name': 'RabbitmqPlugin', 'host': HOST, 'port': 5672, 'queue': QUEUE_NAME,
+    'user': USERNAME, 'password': PASSWORD, 'vhost': '/'}}}}))
 
 app = FastAPI()
 
@@ -80,12 +88,8 @@ async def process(valid_json: Dict):
     json
         Success result if added to queue successfull
     """
-    message = Message(
-        json.dumps(valid_json, ensure_ascii=False).encode('utf-8'),
-        delivery_mode=DeliveryMode.PERSISTENT
-    )
-    await app.state.channel.default_exchange.publish(
-        message, routing_key=QUEUE_NAME
+    await run_in_threadpool(
+        ConsumerService.consume, json.dumps(valid_json, ensure_ascii=False)
     )
     logger.info(f'Sent {valid_json} to queue {QUEUE_NAME}')
     return {'result': 'Success'}

@@ -177,3 +177,8 @@ dmypy.json
 
 db/
 output*
+# Graftcode runtime files and the RabbitMQ plugin binary
+.graftcode/
+Binaries/
+_HypertubeNativeErrorLogger_*.txt
+libRabbitmqPlugin.so

@@ -43,6 +43,7 @@ def test_post_process(mocker):
             return super(AsyncMock, self).__call__(*args, **kwargs)
 
     mocker.patch('app.producer.main.app.state', new_callable=AsyncMock)
+    mocker.patch('app.producer.main.ConsumerService.consume', return_value='ack')
 
     response = client.post('/process', json={
         'key_1': {
